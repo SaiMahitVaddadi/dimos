@@ -73,8 +73,22 @@ try:
     from pydrake.systems.framework import Context, DiagramBuilder
 
     DRAKE_AVAILABLE = True
+    _PHYSICS = "drake"
 except ImportError:
     DRAKE_AVAILABLE = False
+    # Mac dev-mode: prefer MuJoCo (arm64-compatible) as the physics backend
+    # when Drake is unavailable. DrakeWorld itself still raises on
+    # construction; callers that want a Mac-runnable physics path should
+    # branch on `_PHYSICS` (or use `dimos._platform.available_physics_backend`).
+    try:
+        import mujoco as _mujoco  # noqa: F401
+
+        _PHYSICS = "mujoco"
+        from dimos._platform import warn_mac_dev_mode as _warn_mac_dev_mode
+
+        _warn_mac_dev_mode("pydrake")
+    except ImportError:
+        _PHYSICS = None
 
 logger = setup_logger()
 

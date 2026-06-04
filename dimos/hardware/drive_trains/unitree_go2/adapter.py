@@ -30,20 +30,50 @@ import threading
 import time
 from typing import TYPE_CHECKING, Any
 
-from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import (
-    MotionSwitcherClient,
-)
-from unitree_sdk2py.core.channel import (
-    ChannelFactoryInitialize,
-    ChannelPublisher,
-    ChannelSubscriber,
-)
-from unitree_sdk2py.go2.sport.sport_client import SportClient
-from unitree_sdk2py.idl.default import unitree_go_msg_dds__WirelessController_
-from unitree_sdk2py.idl.unitree_go.msg.dds_ import (
-    SportModeState_,
-    WirelessController_,
-)
+try:
+    from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import (
+        MotionSwitcherClient,
+    )
+    from unitree_sdk2py.core.channel import (
+        ChannelFactoryInitialize,
+        ChannelPublisher,
+        ChannelSubscriber,
+    )
+    from unitree_sdk2py.go2.sport.sport_client import SportClient
+    from unitree_sdk2py.idl.default import unitree_go_msg_dds__WirelessController_
+    from unitree_sdk2py.idl.unitree_go.msg.dds_ import (
+        SportModeState_,
+        WirelessController_,
+    )
+
+    UNITREE_SDK_AVAILABLE = True
+except ImportError:
+    # Mac dev-mode shim: unitree_sdk2py is Linux-only (depends on CycloneDDS).
+    from dimos._platform import warn_mac_dev_mode as _warn_mac_dev_mode
+
+    _warn_mac_dev_mode("unitree_sdk2py")
+    UNITREE_SDK_AVAILABLE = False
+
+    def _unitree_not_available(*_args: Any, **_kwargs: Any) -> Any:
+        raise NotImplementedError("unitree_sdk2py not available on macOS")
+
+    class _UnitreeStub:
+        """Stub for Unitree SDK types. Instantiation raises."""
+
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            raise NotImplementedError("unitree_sdk2py not available on macOS")
+
+        def __class_getitem__(cls, _item: Any) -> type:
+            return cls
+
+    MotionSwitcherClient = _UnitreeStub  # type: ignore[assignment, misc]
+    ChannelFactoryInitialize = _unitree_not_available  # type: ignore[assignment]
+    ChannelPublisher = _UnitreeStub  # type: ignore[assignment, misc]
+    ChannelSubscriber = _UnitreeStub  # type: ignore[assignment, misc]
+    SportClient = _UnitreeStub  # type: ignore[assignment, misc]
+    unitree_go_msg_dds__WirelessController_ = _unitree_not_available  # type: ignore[assignment]
+    SportModeState_ = _UnitreeStub  # type: ignore[assignment, misc]
+    WirelessController_ = _UnitreeStub  # type: ignore[assignment, misc]
 
 from dimos.utils.logging_config import setup_logger
 

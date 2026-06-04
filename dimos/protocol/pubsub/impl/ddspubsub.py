@@ -19,11 +19,44 @@ from dataclasses import dataclass
 import threading
 from typing import TYPE_CHECKING, Any, TypeAlias
 
-from cyclonedds.core import Listener
-from cyclonedds.pub import DataWriter as DDSDataWriter
-from cyclonedds.qos import Policy, Qos
-from cyclonedds.sub import DataReader as DDSDataReader
-from cyclonedds.topic import Topic as DDSTopic
+try:
+    from cyclonedds.core import Listener
+    from cyclonedds.pub import DataWriter as DDSDataWriter
+    from cyclonedds.qos import Policy, Qos
+    from cyclonedds.sub import DataReader as DDSDataReader
+    from cyclonedds.topic import Topic as DDSTopic
+
+    DDS_AVAILABLE = True
+except ImportError:
+    # Mac dev-mode shim: CycloneDDS is Linux-only.
+    from dimos._platform import warn_mac_dev_mode as _warn_mac_dev_mode
+
+    _warn_mac_dev_mode("cyclonedds")
+    DDS_AVAILABLE = False
+
+    class Listener:  # type: ignore[no-redef]
+        """Stub Listener — methods raise NotImplementedError on use."""
+
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            return None
+
+    def _not_available(*_args: Any, **_kwargs: Any) -> Any:
+        raise NotImplementedError("cyclonedds not available on macOS")
+
+    class _DDSStub:
+        """Generic stub for cyclonedds objects. Instantiation raises."""
+
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            raise NotImplementedError("cyclonedds not available on macOS")
+
+        def __class_getitem__(cls, _item: Any) -> type:  # support DDS[Any]
+            return cls
+
+    DDSDataWriter = _DDSStub  # type: ignore[assignment, misc]
+    DDSDataReader = _DDSStub  # type: ignore[assignment, misc]
+    DDSTopic = _DDSStub  # type: ignore[assignment, misc]
+    Policy = _DDSStub  # type: ignore[assignment, misc]
+    Qos = _DDSStub  # type: ignore[assignment, misc]
 
 from dimos.protocol.pubsub.spec import PubSub
 from dimos.protocol.service.ddsservice import DDSService

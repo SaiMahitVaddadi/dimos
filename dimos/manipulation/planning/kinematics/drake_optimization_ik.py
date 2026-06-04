@@ -33,6 +33,12 @@ from dimos.utils.transform_utils import pose_to_matrix
 if TYPE_CHECKING:
     from numpy.typing import NDArray
 
+def _can_import_mujoco() -> bool:
+    import importlib.util
+
+    return importlib.util.find_spec("mujoco") is not None
+
+
 try:
     from pydrake.math import RigidTransform, RotationMatrix
     from pydrake.multibody.inverse_kinematics import (
@@ -41,8 +47,14 @@ try:
     from pydrake.solvers import Solve
 
     DRAKE_AVAILABLE = True
+    _PHYSICS = "drake"
 except ImportError:
     DRAKE_AVAILABLE = False
+    # On macOS, MuJoCo is the available backend but this IK solver
+    # specifically requires Drake's nonlinear-program solvers. Callers
+    # should use JacobianIK (backend-agnostic) instead, which works
+    # with MuJoCo-driven worlds.
+    _PHYSICS = "mujoco" if _can_import_mujoco() else None
 
 logger = setup_logger()
 

@@ -21,16 +21,46 @@ import time
 from typing import Any
 
 from reactivex.disposable import Disposable
-from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import (  # type: ignore[import-not-found]
-    MotionSwitcherClient,
-)
-from unitree_sdk2py.core.channel import ChannelFactoryInitialize  # type: ignore[import-not-found]
-from unitree_sdk2py.g1.loco.g1_loco_api import (  # type: ignore[import-not-found]
-    ROBOT_API_ID_LOCO_GET_BALANCE_MODE,
-    ROBOT_API_ID_LOCO_GET_FSM_ID,
-    ROBOT_API_ID_LOCO_GET_FSM_MODE,
-)
-from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient  # type: ignore[import-not-found]
+
+try:
+    from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import (  # type: ignore[import-not-found]
+        MotionSwitcherClient,
+    )
+    from unitree_sdk2py.core.channel import ChannelFactoryInitialize  # type: ignore[import-not-found]
+    from unitree_sdk2py.g1.loco.g1_loco_api import (  # type: ignore[import-not-found]
+        ROBOT_API_ID_LOCO_GET_BALANCE_MODE,
+        ROBOT_API_ID_LOCO_GET_FSM_ID,
+        ROBOT_API_ID_LOCO_GET_FSM_MODE,
+    )
+    from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient  # type: ignore[import-not-found]
+
+    UNITREE_SDK_AVAILABLE = True
+except ImportError:
+    # Mac dev-mode shim: unitree_sdk2py is Linux-only.
+    from dimos._platform import warn_mac_dev_mode as _warn_mac_dev_mode
+
+    _warn_mac_dev_mode("unitree_sdk2py")
+    UNITREE_SDK_AVAILABLE = False
+
+    def _g1_not_available(*_args: Any, **_kwargs: Any) -> Any:
+        raise NotImplementedError("unitree_sdk2py not available on macOS")
+
+    class _G1Stub:
+        """Stub for Unitree G1 SDK types. Instantiation raises."""
+
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            raise NotImplementedError("unitree_sdk2py not available on macOS")
+
+        def __class_getitem__(cls, _item: Any) -> type:
+            return cls
+
+    MotionSwitcherClient = _G1Stub  # type: ignore[assignment, misc]
+    ChannelFactoryInitialize = _g1_not_available  # type: ignore[assignment]
+    LocoClient = _G1Stub  # type: ignore[assignment, misc]
+    # Loco API id constants — exposed as ints (any value works; calls raise).
+    ROBOT_API_ID_LOCO_GET_BALANCE_MODE = 0  # type: ignore[assignment]
+    ROBOT_API_ID_LOCO_GET_FSM_ID = 0  # type: ignore[assignment]
+    ROBOT_API_ID_LOCO_GET_FSM_MODE = 0  # type: ignore[assignment]
 
 from dimos.agents.annotation import skill
 from dimos.core.core import rpc
